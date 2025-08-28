@@ -20,25 +20,31 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody User user) {
-        // Basic null checks for email and password
+        // ✅ Basic null checks for email and password
         if (user.getEmail() == null || user.getPassword() == null) {
             return ResponseEntity.badRequest().body("Email and password are required");
         }
 
         return userService.getUserByEmail(user.getEmail()).map(existingUser -> {
-            // Check password match
+            // ✅ Check password match
             if (!userService.matchesPassword(user.getPassword(), existingUser.getPassword())) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body("Invalid email or password");
             }
-            // Generate JWT token
-            String token = jwtUtil.generateToken(existingUser.getId());
-            return ResponseEntity.ok(new AuthResponse(token));
+
+            // ✅ Generate JWT token using user ID (changed from getUserId() → getId())
+            String token = jwtUtil.generateToken(existingUser.getUserId());
+
+            return ResponseEntity.ok(new AuthResponse(
+                    token,
+                    existingUser.getFullName(),
+                    existingUser.getEmail()
+            ));
         }).orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body("Invalid email or password"));
     }
 
-    // Response class for token
-    public record AuthResponse(String token) {
+    // ✅ Response class for token + user info
+    public record AuthResponse(String token, String fullName, String email) {
     }
 }
